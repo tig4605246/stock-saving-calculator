@@ -1,11 +1,12 @@
 """Tests for pkg.forecast.annuity."""
+
 from decimal import Decimal
+from itertools import pairwise
 
 import pytest
 
 from pkg.finance.money import Money
 from pkg.forecast.annuity import fv_annuity
-
 
 TWD = "TWD"
 
@@ -125,9 +126,7 @@ class TestSolvePmtForTargetFv:
         target = Money(Decimal("100000"), TWD)
         rate = Decimal("0.005")
         months = 120
-        pmt = solve_pmt_for_target_fv(
-            fv_target=target, pv=pv, monthly_rate=rate, months=months
-        )
+        pmt = solve_pmt_for_target_fv(fv_target=target, pv=pv, monthly_rate=rate, months=months)
         # Plugging pmt back into fv_with_principal should recover target (within quant drift)
         back = fv_with_principal(pv=pv, pmt=pmt, monthly_rate=rate, months=months)
         assert abs(back.amount - target.amount) < Decimal("0.01")
@@ -195,8 +194,10 @@ class TestSimulateGrowth:
     def test_first_element_is_pv(self) -> None:
         pv = Money(Decimal("1000"), TWD)
         paths = simulate_growth(
-            pv=pv, pmt=Money(Decimal("100"), TWD),
-            monthly_rate=Decimal("0.005"), months=12,
+            pv=pv,
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=12,
         )
         assert paths[0] == pv
 
@@ -216,7 +217,7 @@ class TestSimulateGrowth:
             monthly_rate=Decimal("0.005"),
             months=24,
         )
-        for prev, curr in zip(paths, paths[1:]):
+        for prev, curr in pairwise(paths):
             assert curr.amount >= prev.amount
 
     def test_annuity_due_vs_ordinary_diverges(self) -> None:

@@ -1,4 +1,5 @@
 """Base Django settings. Shared by dev/test/prod overlays."""
+
 from __future__ import annotations
 
 import os

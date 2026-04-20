@@ -1,4 +1,5 @@
 """Tests for pkg.forecast.compounding.annual_to_monthly_rate."""
+
 from decimal import Decimal
 
 import pytest

@@ -1,4 +1,5 @@
 """Enforces: every non-__init__ module under pkg/ declares __all__."""
+
 from __future__ import annotations
 
 import ast

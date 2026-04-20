@@ -1,4 +1,5 @@
 """Retirement drawdown and safe-withdrawal calculations."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -8,8 +9,8 @@ from pkg.forecast.compounding import annual_to_monthly_rate
 
 __all__ = [
     "monthly_withdraw_for_years",
-    "swr_monthly",
     "simulate_drawdown",
+    "swr_monthly",
 ]
 
 _ZERO = Decimal(0)
@@ -22,9 +23,7 @@ def _require_decimal_rate(value: Decimal, name: str) -> None:
         raise TypeError(f"{name} must be Decimal, got {type(value).__name__}")
 
 
-def monthly_withdraw_for_years(
-    corpus: Money, annual_rate: Decimal, years: int
-) -> Money:
+def monthly_withdraw_for_years(corpus: Money, annual_rate: Decimal, years: int) -> Money:
     """Fixed-term retirement withdrawal (ordinary annuity).
 
     Formula: ``monthly = corpus * j / (1 - (1+j)**-m)`` where ``j`` is the
@@ -99,9 +98,7 @@ def simulate_drawdown(
     """
     _require_decimal_rate(annual_rate, "annual_rate")
     if corpus.currency != monthly_withdraw.currency:
-        raise ValueError(
-            f"currency mismatch: {corpus.currency} vs {monthly_withdraw.currency}"
-        )
+        raise ValueError(f"currency mismatch: {corpus.currency} vs {monthly_withdraw.currency}")
     if months < 0:
         raise ValueError("months must be >= 0")
     currency = corpus.currency

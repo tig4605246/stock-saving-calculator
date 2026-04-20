@@ -1,4 +1,6 @@
 """Tests for pkg.finance.money.Money construction & validation."""
+
+import dataclasses
 from decimal import Decimal
 
 import pytest
@@ -34,7 +36,7 @@ class TestMoneyConstruction:
 
     def test_is_frozen(self) -> None:
         m = Money(Decimal("100"), "TWD")
-        with pytest.raises(Exception):  # dataclasses.FrozenInstanceError
+        with pytest.raises(dataclasses.FrozenInstanceError):
             m.amount = Decimal("200")  # type: ignore[misc]
 
     def test_is_hashable(self) -> None:
@@ -68,9 +70,7 @@ class TestMoneyArithmetic:
             Money(Decimal("100"), "TWD") - Money(Decimal("30"), "USD")
 
     def test_mul_by_decimal(self) -> None:
-        assert Money(Decimal("100"), "TWD") * Decimal("1.5") == Money(
-            Decimal("150"), "TWD"
-        )
+        assert Money(Decimal("100"), "TWD") * Decimal("1.5") == Money(Decimal("150"), "TWD")
 
     def test_mul_rejects_int(self) -> None:
         with pytest.raises(TypeError, match="scalar must be Decimal"):

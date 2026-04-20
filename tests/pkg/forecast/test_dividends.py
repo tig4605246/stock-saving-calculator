@@ -1,4 +1,5 @@
 """Tests for pkg.forecast.dividends."""
+
 from decimal import Decimal
 
 import pytest
@@ -8,7 +9,6 @@ from pkg.forecast.dividends import (
     monthly_dividend_income,
     required_principal_for_dividend,
 )
-
 
 TWD = "TWD"
 

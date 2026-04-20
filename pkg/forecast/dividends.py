@@ -1,4 +1,5 @@
 """Dividend-income calculations."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -35,9 +36,7 @@ def monthly_dividend_income(principal: Money, annual_yield: Decimal) -> Money:
     return principal * (annual_yield / _TWELVE)
 
 
-def required_principal_for_dividend(
-    target_monthly: Money, annual_yield: Decimal
-) -> Money:
+def required_principal_for_dividend(target_monthly: Money, annual_yield: Decimal) -> Money:
     """Principal required to generate ``target_monthly`` from ``annual_yield``.
 
     Args:

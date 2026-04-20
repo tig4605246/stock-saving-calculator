@@ -1,4 +1,5 @@
 """Annuity and growth-simulation functions."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -8,8 +9,8 @@ from pkg.finance.money import Money
 __all__ = [
     "fv_annuity",
     "fv_with_principal",
-    "solve_pmt_for_target_fv",
     "simulate_growth",
+    "solve_pmt_for_target_fv",
 ]
 
 _ZERO = Decimal(0)
@@ -80,9 +81,7 @@ def fv_with_principal(
         ValueError: If currencies mismatch or ``months < 0``.
     """
     if pv.currency != pmt.currency:
-        raise ValueError(
-            f"currency mismatch: {pv.currency} vs {pmt.currency}"
-        )
+        raise ValueError(f"currency mismatch: {pv.currency} vs {pmt.currency}")
     if months < 0:
         raise ValueError("months must be >= 0")
     if months == 0:
@@ -122,9 +121,7 @@ def solve_pmt_for_target_fv(
         ValueError: On currency mismatch, ``months <= 0``, or degenerate factor.
     """
     if fv_target.currency != pv.currency:
-        raise ValueError(
-            f"currency mismatch: {fv_target.currency} vs {pv.currency}"
-        )
+        raise ValueError(f"currency mismatch: {fv_target.currency} vs {pv.currency}")
     if months <= 0:
         raise ValueError("months must be > 0")
     i = monthly_rate
@@ -168,9 +165,7 @@ def simulate_growth(
         ValueError: On currency mismatch or ``months < 0``.
     """
     if pv.currency != pmt.currency:
-        raise ValueError(
-            f"currency mismatch: {pv.currency} vs {pmt.currency}"
-        )
+        raise ValueError(f"currency mismatch: {pv.currency} vs {pmt.currency}")
     if months < 0:
         raise ValueError("months must be >= 0")
     currency = pv.currency

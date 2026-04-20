@@ -1,11 +1,12 @@
 """Tests for pkg.forecast.retirement."""
+
 from decimal import Decimal
+from itertools import pairwise
 
 import pytest
 
 from pkg.finance.money import Money
 from pkg.forecast.retirement import monthly_withdraw_for_years, swr_monthly
-
 
 TWD = "TWD"
 
@@ -130,5 +131,5 @@ class TestSimulateDrawdown:
             months=24,
         )
         # Balance non-increasing month-over-month
-        for prev, curr in zip(paths, paths[1:]):
+        for prev, curr in pairwise(paths):
             assert curr.amount <= prev.amount

@@ -1,4 +1,5 @@
 """Tests for pkg.forecast._power.decimal_power."""
+
 from decimal import Decimal
 
 import pytest

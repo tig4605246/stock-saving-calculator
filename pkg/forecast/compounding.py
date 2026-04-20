@@ -1,4 +1,5 @@
 """Compounding rate conversions."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -27,9 +28,7 @@ def annual_to_monthly_rate(annual_rate: Decimal) -> Decimal:
         ValueError: If ``annual_rate <= -1`` (ln(0) or ln of negative is undefined).
     """
     if type(annual_rate) is not Decimal:
-        raise TypeError(
-            f"annual_rate must be Decimal, got {type(annual_rate).__name__}"
-        )
+        raise TypeError(f"annual_rate must be Decimal, got {type(annual_rate).__name__}")
     if annual_rate <= Decimal("-1"):
         raise ValueError("annual_rate must be > -1")
     return decimal_power(_ONE + annual_rate, _ONE / _TWELVE) - _ONE
