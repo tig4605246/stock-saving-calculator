@@ -38,3 +38,29 @@ class Money:
             "amount",
             self.amount.quantize(_MONEY_QUANT, rounding=ROUND_HALF_EVEN),
         )
+
+    def __add__(self, other: "Money") -> "Money":
+        if not isinstance(other, Money):
+            return NotImplemented  # type: ignore[return-value]
+        self._require_same_currency(other)
+        return Money(self.amount + other.amount, self.currency)
+
+    def __sub__(self, other: "Money") -> "Money":
+        if not isinstance(other, Money):
+            return NotImplemented  # type: ignore[return-value]
+        self._require_same_currency(other)
+        return Money(self.amount - other.amount, self.currency)
+
+    def __mul__(self, factor: Decimal) -> "Money":
+        if type(factor) is not Decimal:
+            raise TypeError(
+                "Money * scalar: scalar must be Decimal, got "
+                f"{type(factor).__name__}"
+            )
+        return Money(self.amount * factor, self.currency)
+
+    def _require_same_currency(self, other: "Money") -> None:
+        if self.currency != other.currency:
+            raise ValueError(
+                f"currency mismatch: {self.currency} vs {other.currency}"
+            )

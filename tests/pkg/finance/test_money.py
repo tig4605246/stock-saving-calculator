@@ -46,3 +46,40 @@ class TestMoneyConstruction:
         assert Money(Decimal("100"), "TWD") == Money(Decimal("100"), "TWD")
         assert Money(Decimal("100"), "TWD") != Money(Decimal("100"), "USD")
         assert Money(Decimal("100"), "TWD") != Money(Decimal("200"), "TWD")
+
+
+class TestMoneyArithmetic:
+    def test_add_same_currency(self) -> None:
+        assert Money(Decimal("100"), "TWD") + Money(Decimal("50"), "TWD") == Money(
+            Decimal("150"), "TWD"
+        )
+
+    def test_add_rejects_currency_mismatch(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            Money(Decimal("100"), "TWD") + Money(Decimal("50"), "USD")
+
+    def test_sub_same_currency(self) -> None:
+        assert Money(Decimal("100"), "TWD") - Money(Decimal("30"), "TWD") == Money(
+            Decimal("70"), "TWD"
+        )
+
+    def test_sub_rejects_currency_mismatch(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            Money(Decimal("100"), "TWD") - Money(Decimal("30"), "USD")
+
+    def test_mul_by_decimal(self) -> None:
+        assert Money(Decimal("100"), "TWD") * Decimal("1.5") == Money(
+            Decimal("150"), "TWD"
+        )
+
+    def test_mul_rejects_int(self) -> None:
+        with pytest.raises(TypeError, match="scalar must be Decimal"):
+            Money(Decimal("100"), "TWD") * 2  # type: ignore[operator]
+
+    def test_mul_rejects_float(self) -> None:
+        with pytest.raises(TypeError, match="scalar must be Decimal"):
+            Money(Decimal("100"), "TWD") * 1.5  # type: ignore[operator]
+
+    def test_add_rejects_non_money(self) -> None:
+        with pytest.raises(TypeError):
+            Money(Decimal("100"), "TWD") + Decimal("50")  # type: ignore[operator]
