@@ -168,3 +168,80 @@ class TestSolvePmtForTargetFv:
             months=12,
         )
         assert pmt == Money(Decimal("100"), TWD)
+
+
+from pkg.forecast.annuity import simulate_growth  # noqa: E402
+
+
+class TestSimulateGrowth:
+    def test_zero_months_returns_pv_only(self) -> None:
+        pv = Money(Decimal("1000"), TWD)
+        assert simulate_growth(
+            pv=pv,
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=0,
+        ) == [pv]
+
+    def test_length_is_months_plus_one(self) -> None:
+        paths = simulate_growth(
+            pv=Money(Decimal("1000"), TWD),
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=12,
+        )
+        assert len(paths) == 13
+
+    def test_first_element_is_pv(self) -> None:
+        pv = Money(Decimal("1000"), TWD)
+        paths = simulate_growth(
+            pv=pv, pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"), months=12,
+        )
+        assert paths[0] == pv
+
+    def test_last_element_matches_fv_with_principal(self) -> None:
+        pv = Money(Decimal("1000"), TWD)
+        pmt = Money(Decimal("100"), TWD)
+        i = Decimal("0.005")
+        n = 12
+        paths = simulate_growth(pv=pv, pmt=pmt, monthly_rate=i, months=n)
+        closed = fv_with_principal(pv=pv, pmt=pmt, monthly_rate=i, months=n)
+        assert abs(paths[-1].amount - closed.amount) < Decimal("0.01")
+
+    def test_monotonic_non_decreasing_under_positive_rate(self) -> None:
+        paths = simulate_growth(
+            pv=Money(Decimal("1000"), TWD),
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=24,
+        )
+        for prev, curr in zip(paths, paths[1:]):
+            assert curr.amount >= prev.amount
+
+    def test_annuity_due_vs_ordinary_diverges(self) -> None:
+        pv = Money(Decimal("1000"), TWD)
+        pmt = Money(Decimal("100"), TWD)
+        i = Decimal("0.005")
+        ordinary = simulate_growth(pv=pv, pmt=pmt, monthly_rate=i, months=24, due=False)
+        due = simulate_growth(pv=pv, pmt=pmt, monthly_rate=i, months=24, due=True)
+        # Annuity-due ends higher (deposit earns interest for one extra period)
+        assert due[-1].amount > ordinary[-1].amount
+
+    def test_currency_mismatch_raises(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            simulate_growth(
+                pv=Money(Decimal("1000"), "TWD"),
+                pmt=Money(Decimal("100"), "USD"),
+                monthly_rate=Decimal("0.005"),
+                months=12,
+            )
+
+    def test_negative_months_raises(self) -> None:
+        with pytest.raises(ValueError, match="months must be >= 0"):
+            simulate_growth(
+                pv=Money(Decimal("1000"), TWD),
+                pmt=Money(Decimal("100"), TWD),
+                monthly_rate=Decimal("0.005"),
+                months=-1,
+            )

@@ -5,7 +5,12 @@ from decimal import Decimal
 
 from pkg.finance.money import Money
 
-__all__ = ["fv_annuity", "fv_with_principal", "solve_pmt_for_target_fv"]
+__all__ = [
+    "fv_annuity",
+    "fv_with_principal",
+    "solve_pmt_for_target_fv",
+    "simulate_growth",
+]
 
 _ZERO = Decimal(0)
 _ONE = Decimal(1)
@@ -134,3 +139,49 @@ def solve_pmt_for_target_fv(
         raise ValueError("factor too small to solve for pmt")
     numerator = fv_target.amount - pv.amount * ((_ONE + i) ** n)
     return Money(numerator / factor, fv_target.currency)
+
+
+def simulate_growth(
+    pv: Money,
+    pmt: Money,
+    monthly_rate: Decimal,
+    months: int,
+    *,
+    due: bool = False,
+) -> list[Money]:
+    """Simulate monthly balance path for a compounding annuity with principal.
+
+    Returns a list of length ``months + 1`` where element ``k`` is the balance
+    at the end of month ``k`` (element 0 is ``pv``).
+
+    Args:
+        pv: Starting principal.
+        pmt: Monthly contribution (same currency as ``pv``).
+        monthly_rate: Effective monthly rate as Decimal fraction.
+        months: Number of simulation steps; must be >= 0.
+        due: If True, contribution is added at the start of each month (grows that month).
+
+    Returns:
+        List of Money balances, length ``months + 1``.
+
+    Raises:
+        ValueError: On currency mismatch or ``months < 0``.
+    """
+    if pv.currency != pmt.currency:
+        raise ValueError(
+            f"currency mismatch: {pv.currency} vs {pmt.currency}"
+        )
+    if months < 0:
+        raise ValueError("months must be >= 0")
+    currency = pv.currency
+    balance_raw = pv.amount
+    pmt_raw = pmt.amount
+    rate = monthly_rate
+    balances: list[Money] = [pv]
+    for _ in range(months):
+        if due:
+            balance_raw = (balance_raw + pmt_raw) * (_ONE + rate)
+        else:
+            balance_raw = balance_raw * (_ONE + rate) + pmt_raw
+        balances.append(Money(balance_raw, currency))
+    return balances
