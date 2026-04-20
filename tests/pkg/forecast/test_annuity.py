@@ -62,3 +62,55 @@ class TestFvAnnuity:
         # Passing `due` positionally must raise TypeError (keyword-only).
         with pytest.raises(TypeError):
             fv_annuity(Money(Decimal("100"), TWD), Decimal("0.005"), 12, True)  # type: ignore[misc]
+
+
+from pkg.forecast.annuity import fv_with_principal  # noqa: E402
+
+
+class TestFvWithPrincipal:
+    def test_zero_months_returns_pv(self) -> None:
+        pv = Money(Decimal("1000"), TWD)
+        result = fv_with_principal(
+            pv=pv,
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=0,
+        )
+        assert result == pv
+
+    def test_known_value(self) -> None:
+        # Legacy: 1000*(1.005)**12 + 100*((1.005)**12-1)/0.005 = 2295.234...
+        result = fv_with_principal(
+            pv=Money(Decimal("1000"), TWD),
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0.005"),
+            months=12,
+        )
+        assert abs(result.amount - Decimal("2295.2340")) < Decimal("0.01")
+
+    def test_currency_mismatch_raises(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            fv_with_principal(
+                pv=Money(Decimal("1000"), "TWD"),
+                pmt=Money(Decimal("100"), "USD"),
+                monthly_rate=Decimal("0.005"),
+                months=12,
+            )
+
+    def test_zero_rate_linear(self) -> None:
+        result = fv_with_principal(
+            pv=Money(Decimal("1000"), TWD),
+            pmt=Money(Decimal("100"), TWD),
+            monthly_rate=Decimal("0"),
+            months=12,
+        )
+        assert result == Money(Decimal("2200"), TWD)
+
+    def test_negative_months_raises(self) -> None:
+        with pytest.raises(ValueError, match="months must be >= 0"):
+            fv_with_principal(
+                pv=Money(Decimal("1000"), TWD),
+                pmt=Money(Decimal("100"), TWD),
+                monthly_rate=Decimal("0.005"),
+                months=-1,
+            )
