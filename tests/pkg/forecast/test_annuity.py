@@ -114,3 +114,57 @@ class TestFvWithPrincipal:
                 monthly_rate=Decimal("0.005"),
                 months=-1,
             )
+
+
+from pkg.forecast.annuity import solve_pmt_for_target_fv  # noqa: E402
+
+
+class TestSolvePmtForTargetFv:
+    def test_solve_round_trips_with_fv_with_principal(self) -> None:
+        pv = Money(Decimal("10000"), TWD)
+        target = Money(Decimal("100000"), TWD)
+        rate = Decimal("0.005")
+        months = 120
+        pmt = solve_pmt_for_target_fv(
+            fv_target=target, pv=pv, monthly_rate=rate, months=months
+        )
+        # Plugging pmt back into fv_with_principal should recover target (within quant drift)
+        back = fv_with_principal(pv=pv, pmt=pmt, monthly_rate=rate, months=months)
+        assert abs(back.amount - target.amount) < Decimal("0.01")
+
+    def test_zero_months_raises(self) -> None:
+        with pytest.raises(ValueError, match="months must be > 0"):
+            solve_pmt_for_target_fv(
+                fv_target=Money(Decimal("100000"), TWD),
+                pv=Money(Decimal("10000"), TWD),
+                monthly_rate=Decimal("0.005"),
+                months=0,
+            )
+
+    def test_negative_months_raises(self) -> None:
+        with pytest.raises(ValueError, match="months must be > 0"):
+            solve_pmt_for_target_fv(
+                fv_target=Money(Decimal("100000"), TWD),
+                pv=Money(Decimal("10000"), TWD),
+                monthly_rate=Decimal("0.005"),
+                months=-5,
+            )
+
+    def test_currency_mismatch_raises(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            solve_pmt_for_target_fv(
+                fv_target=Money(Decimal("100000"), "USD"),
+                pv=Money(Decimal("10000"), "TWD"),
+                monthly_rate=Decimal("0.005"),
+                months=120,
+            )
+
+    def test_zero_rate_is_linear(self) -> None:
+        # Target = pv + pmt*n  →  pmt = (target - pv)/n
+        pmt = solve_pmt_for_target_fv(
+            fv_target=Money(Decimal("2200"), TWD),
+            pv=Money(Decimal("1000"), TWD),
+            monthly_rate=Decimal("0"),
+            months=12,
+        )
+        assert pmt == Money(Decimal("100"), TWD)

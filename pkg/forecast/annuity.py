@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from pkg.finance.money import Money
 
-__all__ = ["fv_annuity", "fv_with_principal"]
+__all__ = ["fv_annuity", "fv_with_principal", "solve_pmt_for_target_fv"]
 
 _ZERO = Decimal(0)
 _ONE = Decimal(1)
@@ -84,3 +84,53 @@ def fv_with_principal(
         return pv
     growth = pv * ((_ONE + monthly_rate) ** months)
     return growth + fv_annuity(pmt, monthly_rate, months, due=due)
+
+
+_FACTOR_FLOOR = Decimal("1e-12")
+
+
+def solve_pmt_for_target_fv(
+    fv_target: Money,
+    pv: Money,
+    monthly_rate: Decimal,
+    months: int,
+    *,
+    due: bool = False,
+) -> Money:
+    """Solve for the level monthly contribution that reaches ``fv_target``.
+
+    Given starting principal ``pv`` and ``months`` periods of monthly rate
+    ``monthly_rate``, returns the ``pmt`` such that
+    ``fv_with_principal(pv, pmt, monthly_rate, months, due) == fv_target``.
+
+    Args:
+        fv_target: Desired future value.
+        pv: Starting principal.
+        monthly_rate: Effective monthly rate as Decimal fraction.
+        months: Number of periods; must be > 0.
+        due: If True, deposits at period start.
+
+    Returns:
+        Required monthly PMT as Money (same currency).
+
+    Raises:
+        ValueError: On currency mismatch, ``months <= 0``, or degenerate factor.
+    """
+    if fv_target.currency != pv.currency:
+        raise ValueError(
+            f"currency mismatch: {fv_target.currency} vs {pv.currency}"
+        )
+    if months <= 0:
+        raise ValueError("months must be > 0")
+    i = monthly_rate
+    n = months
+    if i == _ZERO:
+        factor = Decimal(n)
+    else:
+        factor = ((_ONE + i) ** n - _ONE) / i
+        if due:
+            factor *= _ONE + i
+    if abs(factor) < _FACTOR_FLOOR:
+        raise ValueError("factor too small to solve for pmt")
+    numerator = fv_target.amount - pv.amount * ((_ONE + i) ** n)
+    return Money(numerator / factor, fv_target.currency)
