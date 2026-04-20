@@ -68,3 +68,67 @@ class TestSwrMonthly:
                 corpus=Money(Decimal("1000000"), TWD),
                 swr_rate=0.04,  # type: ignore[arg-type]
             )
+
+
+from pkg.forecast.retirement import simulate_drawdown  # noqa: E402
+
+
+class TestSimulateDrawdown:
+    def test_zero_months_returns_corpus_only(self) -> None:
+        corpus = Money(Decimal("1000000"), TWD)
+        assert simulate_drawdown(
+            corpus=corpus,
+            monthly_withdraw=Money(Decimal("4000"), TWD),
+            annual_rate=Decimal("0.04"),
+            months=0,
+        ) == [corpus]
+
+    def test_length_matches_months_plus_one_when_not_depleted(self) -> None:
+        paths = simulate_drawdown(
+            corpus=Money(Decimal("1000000"), TWD),
+            monthly_withdraw=Money(Decimal("1000"), TWD),
+            annual_rate=Decimal("0.04"),
+            months=24,
+        )
+        assert len(paths) == 25
+
+    def test_stops_at_depletion(self) -> None:
+        # Corpus depletes quickly under heavy withdraw & zero return
+        paths = simulate_drawdown(
+            corpus=Money(Decimal("10000"), TWD),
+            monthly_withdraw=Money(Decimal("2000"), TWD),
+            annual_rate=Decimal("0"),
+            months=100,
+        )
+        # Balance hits 0 around month 5 (10000 / 2000)
+        assert paths[-1].amount == Decimal("0")
+        assert len(paths) < 100  # stopped early
+
+    def test_currency_mismatch_raises(self) -> None:
+        with pytest.raises(ValueError, match="currency mismatch"):
+            simulate_drawdown(
+                corpus=Money(Decimal("1000000"), "TWD"),
+                monthly_withdraw=Money(Decimal("1000"), "USD"),
+                annual_rate=Decimal("0.04"),
+                months=24,
+            )
+
+    def test_negative_months_raises(self) -> None:
+        with pytest.raises(ValueError, match="months must be >= 0"):
+            simulate_drawdown(
+                corpus=Money(Decimal("1000000"), TWD),
+                monthly_withdraw=Money(Decimal("1000"), TWD),
+                annual_rate=Decimal("0.04"),
+                months=-1,
+            )
+
+    def test_monotonic_when_withdrawal_exceeds_growth(self) -> None:
+        paths = simulate_drawdown(
+            corpus=Money(Decimal("100000"), TWD),
+            monthly_withdraw=Money(Decimal("5000"), TWD),
+            annual_rate=Decimal("0.01"),
+            months=24,
+        )
+        # Balance non-increasing month-over-month
+        for prev, curr in zip(paths, paths[1:]):
+            assert curr.amount <= prev.amount
