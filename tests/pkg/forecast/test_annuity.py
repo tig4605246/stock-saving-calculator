@@ -64,6 +64,10 @@ class TestFvAnnuity:
         with pytest.raises(TypeError):
             fv_annuity(Money(Decimal("100"), TWD), Decimal("0.005"), 12, True)  # type: ignore[misc]
 
+    def test_int_rate_raises_type_error(self) -> None:
+        with pytest.raises(TypeError, match="must be Decimal"):
+            fv_annuity(pmt=Money(Decimal("100"), TWD), monthly_rate=0, months=12)  # type: ignore[arg-type]
+
 
 from pkg.forecast.annuity import fv_with_principal  # noqa: E402
 
@@ -114,6 +118,15 @@ class TestFvWithPrincipal:
                 pmt=Money(Decimal("100"), TWD),
                 monthly_rate=Decimal("0.005"),
                 months=-1,
+            )
+
+    def test_int_rate_raises_type_error(self) -> None:
+        with pytest.raises(TypeError, match="must be Decimal"):
+            fv_with_principal(
+                pv=Money(Decimal("1000"), TWD),
+                pmt=Money(Decimal("100"), TWD),
+                monthly_rate=0,  # type: ignore[arg-type]
+                months=12,
             )
 
 
@@ -167,6 +180,15 @@ class TestSolvePmtForTargetFv:
             months=12,
         )
         assert pmt == Money(Decimal("100"), TWD)
+
+    def test_int_rate_raises_type_error(self) -> None:
+        with pytest.raises(TypeError, match="must be Decimal"):
+            solve_pmt_for_target_fv(
+                fv_target=Money(Decimal("100000"), TWD),
+                pv=Money(Decimal("10000"), TWD),
+                monthly_rate=0,  # type: ignore[arg-type]
+                months=120,
+            )
 
 
 from pkg.forecast.annuity import simulate_growth  # noqa: E402
@@ -246,3 +268,25 @@ class TestSimulateGrowth:
                 monthly_rate=Decimal("0.005"),
                 months=-1,
             )
+
+    def test_int_rate_raises_type_error(self) -> None:
+        with pytest.raises(TypeError, match="must be Decimal"):
+            simulate_growth(
+                pv=Money(Decimal("1000"), TWD),
+                pmt=Money(Decimal("100"), TWD),
+                monthly_rate=0,  # type: ignore[arg-type]
+                months=12,
+            )
+
+    def test_no_drift_over_600_months(self) -> None:
+        """Regression pin for spec §6.7: quantized Decimal loop stays close
+        to the closed-form FV over 50 years (600 months)."""
+        pv = Money(Decimal("1000"), TWD)
+        pmt = Money(Decimal("100"), TWD)
+        i = Decimal("0.005")
+        n = 600
+        paths = simulate_growth(pv=pv, pmt=pmt, monthly_rate=i, months=n)
+        closed = fv_with_principal(pv=pv, pmt=pmt, monthly_rate=i, months=n)
+        # Per-step quantize rounding over 600 steps: drift bounded by 0.01 * 600
+        # but in practice far less because rounding is symmetric (banker's).
+        assert abs(paths[-1].amount - closed.amount) < Decimal("1.00")

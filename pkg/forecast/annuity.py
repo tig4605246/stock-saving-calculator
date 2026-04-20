@@ -17,6 +17,11 @@ _ZERO = Decimal(0)
 _ONE = Decimal(1)
 
 
+def _require_decimal_rate(value: Decimal, name: str) -> None:
+    if type(value) is not Decimal:
+        raise TypeError(f"{name} must be Decimal, got {type(value).__name__}")
+
+
 def fv_annuity(
     pmt: Money,
     monthly_rate: Decimal,
@@ -39,8 +44,10 @@ def fv_annuity(
         Future value as Money (same currency as ``pmt``).
 
     Raises:
+        TypeError: If ``monthly_rate`` is not a Decimal.
         ValueError: If ``months < 0``.
     """
+    _require_decimal_rate(monthly_rate, "monthly_rate")
     if months < 0:
         raise ValueError("months must be >= 0")
     if months == 0:
@@ -78,8 +85,10 @@ def fv_with_principal(
         Future value as Money (currency matches ``pv``).
 
     Raises:
+        TypeError: If ``monthly_rate`` is not a Decimal.
         ValueError: If currencies mismatch or ``months < 0``.
     """
+    _require_decimal_rate(monthly_rate, "monthly_rate")
     if pv.currency != pmt.currency:
         raise ValueError(f"currency mismatch: {pv.currency} vs {pmt.currency}")
     if months < 0:
@@ -118,8 +127,10 @@ def solve_pmt_for_target_fv(
         Required monthly PMT as Money (same currency).
 
     Raises:
+        TypeError: If ``monthly_rate`` is not a Decimal.
         ValueError: On currency mismatch, ``months <= 0``, or degenerate factor.
     """
+    _require_decimal_rate(monthly_rate, "monthly_rate")
     if fv_target.currency != pv.currency:
         raise ValueError(f"currency mismatch: {fv_target.currency} vs {pv.currency}")
     if months <= 0:
@@ -162,8 +173,10 @@ def simulate_growth(
         List of Money balances, length ``months + 1``.
 
     Raises:
+        TypeError: If ``monthly_rate`` is not a Decimal.
         ValueError: On currency mismatch or ``months < 0``.
     """
+    _require_decimal_rate(monthly_rate, "monthly_rate")
     if pv.currency != pmt.currency:
         raise ValueError(f"currency mismatch: {pv.currency} vs {pmt.currency}")
     if months < 0:
